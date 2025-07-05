@@ -107,9 +107,46 @@ export default function Home() {
   };
   
   const handleRun = () => {
-    if (activeFile) {
-        setConsoleLogs(prev => [...prev, { type: 'log', message: `Running ${activeFile.name}...` }]);
-        setTimeout(() => setConsoleLogs(prev => [...prev, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]), 1500);
+    if (!activeFile || !activeFileId) return;
+
+    const code = fileContents[activeFileId];
+    setConsoleLogs(prev => [...prev, { type: 'log', message: `Running ${activeFile.name}...` }]);
+
+    if (activeFile.name.endsWith('.js') || activeFile.name.endsWith('.ts')) {
+      const newLogs: ConsoleLog[] = [];
+      const tempConsole = {
+        log: (...args: any[]) => {
+          newLogs.push({ type: 'log', message: args.map(arg => {
+            if (typeof arg === 'object' && arg !== null) return JSON.stringify(arg, null, 2);
+            return String(arg);
+          }).join(' ') });
+        },
+        error: (...args: any[]) => {
+          newLogs.push({ type: 'error', message: args.map(arg => {
+            if (arg instanceof Error) return arg.message;
+            if (typeof arg === 'object' && arg !== null) return JSON.stringify(arg, null, 2);
+            return String(arg);
+          }).join(' ') });
+        },
+        warn: (...args: any[]) => {
+          newLogs.push({ type: 'warn', message: args.map(String).join(' ') });
+        },
+      };
+
+      try {
+        new Function('console', code)(tempConsole);
+        setConsoleLogs(prev => [...prev, ...newLogs, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]);
+      } catch (e) {
+        const errorLogs: ConsoleLog[] = [];
+        if (e instanceof Error) {
+          errorLogs.push({type: 'error', message: e.message});
+        } else {
+          errorLogs.push({type: 'error', message: 'An unknown error occurred during execution.'});
+        }
+        setConsoleLogs(prev => [...prev, ...newLogs, ...errorLogs]);
+      }
+    } else {
+       setTimeout(() => setConsoleLogs(prev => [...prev, { type: 'log', message: `Execution of ${activeFile.name} is for display only.` }]), 500);
     }
   };
 
