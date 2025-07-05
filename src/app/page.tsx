@@ -315,7 +315,7 @@ export default function Home() {
             onTest={handleTest}
             onSettingsClick={() => setIsSettingsDialogOpen(true)}
           />
-          <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden gap-2 p-2">
+          <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden">
             <EditorPanel
               file={activeFile}
               code={activeFileId ? fileContents[activeFileId] : ''}

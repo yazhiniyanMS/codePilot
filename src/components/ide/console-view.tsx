@@ -18,7 +18,7 @@ interface ConsoleViewProps {
 
 export function ConsoleView({ logs, onClear }: ConsoleViewProps) {
   return (
-    <Card className="flex flex-col h-full rounded-lg overflow-hidden border shadow-lg">
+    <Card className="flex flex-col h-full rounded-none shadow-none border-t-0">
       <CardHeader className="flex flex-row items-center justify-between py-2 px-4 border-b">
         <CardTitle className="text-base font-medium">Console</CardTitle>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onClear}>

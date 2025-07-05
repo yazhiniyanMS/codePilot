@@ -29,7 +29,7 @@ export function EditorPanel({
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
 
   return (
-    <Card className="flex flex-col h-full rounded-lg overflow-hidden border shadow-lg">
+    <Card className="flex flex-col h-full rounded-none shadow-none">
       <CardHeader className="flex flex-row items-center justify-between py-2 px-4 border-b">
         <div className="flex items-center gap-2">
           {file ? (
