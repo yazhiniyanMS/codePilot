@@ -1,6 +1,6 @@
 'use client';
 
-import { Save, Terminal, Play, User, Settings } from 'lucide-react';
+import { Save, Terminal, Play, User, Settings, Beaker } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -16,10 +16,11 @@ interface AppHeaderProps {
   onSave: () => void;
   onBuild: () => void;
   onRun: () => void;
+  onTest: () => void;
   onSettingsClick: () => void;
 }
 
-export function AppHeader({ onSave, onBuild, onRun, onSettingsClick }: AppHeaderProps) {
+export function AppHeader({ onSave, onBuild, onRun, onTest, onSettingsClick }: AppHeaderProps) {
   return (
     <header className="flex h-16 items-center justify-between border-b bg-background px-4">
       <div className="flex items-center gap-2">
@@ -30,6 +31,10 @@ export function AppHeader({ onSave, onBuild, onRun, onSettingsClick }: AppHeader
         <Button variant="ghost" size="sm" onClick={onBuild}>
           <Terminal className="mr-2 h-4 w-4" />
           Build
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onTest}>
+          <Beaker className="mr-2 h-4 w-4" />
+          Test
         </Button>
         <Button variant="ghost" size="sm" className="text-primary hover:text-primary" onClick={onRun}>
           <Play className="mr-2 h-4 w-4" />

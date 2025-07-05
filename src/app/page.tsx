@@ -104,8 +104,50 @@ export default function Home() {
   };
 
   const handleBuild = () => {
-    setConsoleLogs(prev => [...prev, { type: 'log', message: 'Build started...' }]);
-    setTimeout(() => setConsoleLogs(prev => [...prev, { type: 'log', message: 'Build successful.' }]), 1500);
+    if (!activeFile) {
+        toast({ variant: "destructive", title: "Error", description: "No active file to build." });
+        return;
+    }
+    setConsoleLogs(prev => [...prev, { type: 'log', message: `Building ${activeFile.name}...` }]);
+    // Simulate build time
+    setTimeout(() => {
+        const hasErrors = Math.random() > 0.8; // Simulate build failure 20% of the time
+        if (hasErrors) {
+            setConsoleLogs(prev => [...prev, 
+                { type: 'error', message: `Build failed for ${activeFile.name}.`},
+                { type: 'error', message: `SyntaxError: Unexpected token 'x' in ${activeFile.name}:3:14` }
+            ]);
+            toast({ variant: "destructive", title: "Build Failed", description: `${activeFile.name} failed to build.`});
+        } else {
+            setConsoleLogs(prev => [...prev, { type: 'log', message: `Build successful for ${activeFile.name}.` }]);
+            toast({ title: "Build Successful", description: `${activeFile.name} has been built.`});
+        }
+    }, 2000);
+  };
+
+  const handleTest = () => {
+    if (!activeFile) {
+      toast({ variant: "destructive", title: "Error", description: "No active file to test." });
+      return;
+    }
+    setConsoleLogs(prev => [
+      ...prev, 
+      { type: 'log', message: `Running tests for ${activeFile.name}...` }
+    ]);
+
+    // Simulate test execution
+    setTimeout(() => {
+      const testResults: ConsoleLog[] = [
+        { type: 'log', message: `  ✓ Test Case 1: Renders correctly` },
+        { type: 'error', message: `  ✗ Test Case 2: Handles clicks` },
+        { type: 'error', message: `    - Expected '1' to be '2'.` },
+        { type: 'log', message: `  ✓ Test Case 3: Initial state is valid` },
+      ];
+      const summary = { type: 'log', message: `\nTests complete. 2 passed, 1 failed.` };
+      
+      setConsoleLogs(prev => [...prev, ...testResults, summary]);
+      toast({ title: "Tests Finished", description: "Check the console for results." });
+    }, 1800);
   };
   
   const handleRun = () => {
@@ -270,6 +312,7 @@ export default function Home() {
             onSave={handleSave}
             onBuild={handleBuild}
             onRun={handleRun}
+            onTest={handleTest}
             onSettingsClick={() => setIsSettingsDialogOpen(true)}
           />
           <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden gap-2 p-2">
