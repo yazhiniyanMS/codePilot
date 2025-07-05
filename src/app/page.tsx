@@ -317,7 +317,7 @@ export default function Home() {
           </div>
         </Sidebar>
 
-        <main className="flex flex-1 flex-col overflow-hidden">
+        <main className="flex-1 flex flex-col">
           <AppHeader 
             onSave={handleSave}
             onBuild={handleBuild}
