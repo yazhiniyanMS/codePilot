@@ -1,3 +1,199 @@
+'use client';
+
+import * as React from 'react';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarProvider,
+} from '@/components/ui/sidebar';
+import { FileSystemNode } from '@/lib/types';
+import { AppHeader } from '@/components/ide/app-header';
+import { FileExplorer } from '@/components/ide/file-explorer';
+import { EditorPanel } from '@/components/ide/editor-panel';
+import { ConsoleView, ConsoleLog } from '@/components/ide/console-view';
+import { CodePilotIcon } from '@/components/ide/codepilot-icon';
+import { nlToCode } from '@/ai/flows/nl-to-code';
+import { codeCompletion } from '@/ai/flows/code-completion';
+import { useToast } from '@/hooks/use-toast';
+
+const initialFiles: FileSystemNode[] = [
+  {
+    id: '1',
+    name: 'src',
+    type: 'folder',
+    children: [
+      { id: '2', name: 'index.html', type: 'file' },
+      { id: '3', name: 'style.css', type: 'file' },
+      { id: '4', name: 'script.js', type: 'file' },
+    ],
+  },
+  { id: '5', name: 'package.json', type: 'file' },
+  { id: '6', name: 'README.md', type: 'file' },
+];
+
+const initialFileContents: Record<string, string> = {
+  '2': `<!DOCTYPE html>
+<html>
+<head>
+  <title>CodePilot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Welcome to CodePilot</h1>
+  <script src="script.js"></script>
+</body>
+</html>`,
+  '3': `body {
+  font-family: sans-serif;
+  background-color: #222;
+  color: #fff;
+}`,
+  '4': `console.log("Hello from CodePilot!");`,
+  '5': `{
+  "name": "codepilot-project",
+  "version": "1.0.0"
+}`,
+  '6': `# Project Readme
+  
+Welcome to your project within CodePilot.
+Happy coding!`,
+};
+
 export default function Home() {
-  return <></>;
+  const { toast } = useToast();
+  const [files] = React.useState<FileSystemNode[]>(initialFiles);
+  const [fileContents, setFileContents] = React.useState<Record<string, string>>(initialFileContents);
+  const [activeFileId, setActiveFileId] = React.useState<string | null>('2');
+  const [consoleLogs, setConsoleLogs] = React.useState<ConsoleLog[]>([
+    { type: 'log', message: 'Welcome to CodePilot! Select a file to start editing.' },
+  ]);
+  const [isAiLoading, setIsAiLoading] = React.useState(false);
+
+  const activeFile = React.useMemo(() => {
+    const findFile = (nodes: FileSystemNode[], id: string | null): FileSystemNode | null => {
+      if (!id) return null;
+      for (const node of nodes) {
+        if (node.id === id) return node;
+        if (node.children) {
+          const found = findFile(node.children, id);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    return findFile(files, activeFileId);
+  }, [files, activeFileId]);
+
+  const handleCodeChange = (newCode: string) => {
+    if (activeFileId) {
+      setFileContents((prev) => ({ ...prev, [activeFileId]: newCode }));
+    }
+  };
+  
+  const handleSave = () => {
+    if (activeFile) {
+        setConsoleLogs(prev => [...prev, { type: 'log', message: `File saved: ${activeFile.name}` }]);
+        toast({ title: "File Saved", description: `${activeFile.name} has been saved.`});
+    }
+  };
+
+  const handleBuild = () => {
+    setConsoleLogs(prev => [...prev, { type: 'log', message: 'Build started...' }]);
+    setTimeout(() => setConsoleLogs(prev => [...prev, { type: 'log', message: 'Build successful.' }]), 1500);
+  };
+  
+  const handleRun = () => {
+    if (activeFile) {
+        setConsoleLogs(prev => [...prev, { type: 'log', message: `Running ${activeFile.name}...` }]);
+        setTimeout(() => setConsoleLogs(prev => [...prev, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]), 1500);
+    }
+  };
+  
+  const handleNlToCode = async (prompt: string, language: string) => {
+    if (!activeFileId) {
+        toast({ variant: "destructive", title: "Error", description: "No active file selected." });
+        return;
+    }
+    setIsAiLoading(true);
+    setConsoleLogs(prev => [...prev, { type: 'log', message: 'Generating code from prompt...' }]);
+    try {
+      const result = await nlToCode({ prompt, language });
+      handleCodeChange(result.code);
+      toast({ title: "Code Generated", description: "The AI has generated the code in the editor." });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+      setConsoleLogs(prev => [...prev, { type: 'error', message: `NL-to-Code failed: ${errorMessage}` }]);
+      toast({ variant: "destructive", title: "AI Error", description: `Failed to generate code. ${errorMessage}` });
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
+
+  const handleCodeCompletion = async () => {
+    if (!activeFileId) {
+        toast({ variant: "destructive", title: "Error", description: "No active file selected." });
+        return;
+    }
+    setIsAiLoading(true);
+    setConsoleLogs(prev => [...prev, { type: 'log', message: 'Generating code completion...' }]);
+    const codeContext = fileContents[activeFileId] || '';
+    try {
+      const result = await codeCompletion({ codeContext });
+      handleCodeChange(codeContext + result.completion);
+      toast({ title: "Completion Appended", description: "AI code completion has been added to the editor." });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+      setConsoleLogs(prev => [...prev, { type: 'error', message: `Code completion failed: ${errorMessage}` }]);
+      toast({ variant: "destructive", title: "AI Error", description: `Failed to get completion. ${errorMessage}` });
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
+
+  return (
+    <SidebarProvider defaultOpen={true}>
+      <div className="flex h-screen bg-background text-foreground overflow-hidden">
+        <Sidebar className="p-0 border-r" collapsible="icon">
+          <div className="flex flex-col h-full">
+            <SidebarHeader className="border-b">
+              <div className="flex items-center gap-2 p-2">
+                <CodePilotIcon className="w-8 h-8 text-primary" />
+                <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">
+                  CodePilot
+                </h1>
+              </div>
+            </SidebarHeader>
+            <SidebarContent className="p-2">
+              <FileExplorer
+                files={files}
+                activeFileId={activeFileId}
+                onFileSelect={setActiveFileId}
+              />
+            </SidebarContent>
+          </div>
+        </Sidebar>
+
+        <main className="flex-1 flex flex-col overflow-hidden">
+          <AppHeader 
+            onSave={handleSave}
+            onBuild={handleBuild}
+            onRun={handleRun}
+          />
+          <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden gap-2 p-2">
+            <EditorPanel
+              file={activeFile}
+              code={activeFileId ? fileContents[activeFileId] : ''}
+              onCodeChange={handleCodeChange}
+              onGenerateCode={handleNlToCode}
+              onCompleteCode={handleCodeCompletion}
+              isAiLoading={isAiLoading}
+            />
+            <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+          </div>
+        </main>
+      </div>
+    </SidebarProvider>
+  );
 }
