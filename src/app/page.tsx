@@ -5,7 +5,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
-  SidebarInset,
   SidebarProvider,
 } from '@/components/ui/sidebar';
 import { FileSystemNode } from '@/lib/types';
@@ -189,7 +188,18 @@ export default function Home() {
         }
         setConsoleLogs(prev => [...prev, ...newLogs, ...errorLogs]);
       }
-    } else {
+    } else if (activeFile.name.endsWith('.py')) {
+      const newLogs: ConsoleLog[] = [];
+      // This is a simple simulation and won't execute real Python code.
+      // It just finds print() statements and outputs their string content.
+      const printRegex = /print\((['"])(.*?)\1\)/g;
+      let match;
+      while ((match = printRegex.exec(code)) !== null) {
+        newLogs.push({ type: 'log', message: match[2] });
+      }
+      setConsoleLogs(prev => [...prev, ...newLogs, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]);
+    }
+    else {
        setTimeout(() => setConsoleLogs(prev => [...prev, { type: 'log', message: `Execution of ${activeFile.name} is for display only.` }]), 500);
     }
   };
@@ -285,47 +295,49 @@ export default function Home() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <Sidebar className="p-0 border-r" collapsible="icon">
-        <div className="flex flex-col h-full">
-          <SidebarHeader className="border-b">
-            <div className="flex items-center gap-2 p-2">
-              <CodePilotIcon className="w-8 h-8 text-primary" />
-              <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">
-                CodePilot
-              </h1>
-            </div>
-          </SidebarHeader>
-          <SidebarContent>
-            <FileExplorer
-              files={files}
-              activeFileId={activeFileId}
-              onFileSelect={setActiveFileId}
-              onFileCreate={() => setIsCreateFileDialogOpen(true)}
-            />
-          </SidebarContent>
-        </div>
-      </Sidebar>
+      <div className="flex h-screen w-full">
+        <Sidebar className="p-0 border-r" collapsible="icon">
+          <div className="flex flex-col h-full">
+            <SidebarHeader className="border-b">
+              <div className="flex items-center gap-2 p-2">
+                <CodePilotIcon className="w-8 h-8 text-primary" />
+                <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">
+                  CodePilot
+                </h1>
+              </div>
+            </SidebarHeader>
+            <SidebarContent>
+              <FileExplorer
+                files={files}
+                activeFileId={activeFileId}
+                onFileSelect={setActiveFileId}
+                onFileCreate={() => setIsCreateFileDialogOpen(true)}
+              />
+            </SidebarContent>
+          </div>
+        </Sidebar>
 
-      <SidebarInset>
-        <AppHeader 
-          onSave={handleSave}
-          onBuild={handleBuild}
-          onRun={handleRun}
-          onTest={handleTest}
-          onSettingsClick={() => setIsSettingsDialogOpen(true)}
-        />
-        <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden">
-          <EditorPanel
-            file={activeFile}
-            code={activeFileId ? fileContents[activeFileId] : ''}
-            onCodeChange={handleCodeChange}
-            onGenerateCode={handleNlToCode}
-            onCompleteCode={handleCodeCompletion}
-            isAiLoading={isAiLoading}
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <AppHeader 
+            onSave={handleSave}
+            onBuild={handleBuild}
+            onRun={handleRun}
+            onTest={handleTest}
+            onSettingsClick={() => setIsSettingsDialogOpen(true)}
           />
-          <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+          <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden">
+            <EditorPanel
+              file={activeFile}
+              code={activeFileId ? fileContents[activeFileId] : ''}
+              onCodeChange={handleCodeChange}
+              onGenerateCode={handleNlToCode}
+              onCompleteCode={handleCodeCompletion}
+              isAiLoading={isAiLoading}
+            />
+            <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+          </div>
         </div>
-      </SidebarInset>
+      </div>
       
       <CreateFileDialog
         open={isCreateFileDialogOpen}
