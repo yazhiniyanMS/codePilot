@@ -285,49 +285,48 @@ export default function Home() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex h-screen bg-background text-foreground overflow-hidden">
-        <Sidebar className="p-0 border-r" collapsible="icon">
-          <div className="flex flex-col h-full">
-            <SidebarHeader className="border-b">
-              <div className="flex items-center gap-2 p-2">
-                <CodePilotIcon className="w-8 h-8 text-primary" />
-                <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">
-                  CodePilot
-                </h1>
-              </div>
-            </SidebarHeader>
-            <SidebarContent>
-              <FileExplorer
-                files={files}
-                activeFileId={activeFileId}
-                onFileSelect={setActiveFileId}
-                onFileCreate={() => setIsCreateFileDialogOpen(true)}
-              />
-            </SidebarContent>
-          </div>
-        </Sidebar>
-
-        <main className="flex-1 flex flex-col overflow-hidden w-0">
-          <AppHeader 
-            onSave={handleSave}
-            onBuild={handleBuild}
-            onRun={handleRun}
-            onTest={handleTest}
-            onSettingsClick={() => setIsSettingsDialogOpen(true)}
-          />
-          <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden">
-            <EditorPanel
-              file={activeFile}
-              code={activeFileId ? fileContents[activeFileId] : ''}
-              onCodeChange={handleCodeChange}
-              onGenerateCode={handleNlToCode}
-              onCompleteCode={handleCodeCompletion}
-              isAiLoading={isAiLoading}
+      <Sidebar className="p-0 border-r" collapsible="icon">
+        <div className="flex flex-col h-full">
+          <SidebarHeader className="border-b">
+            <div className="flex items-center gap-2 p-2">
+              <CodePilotIcon className="w-8 h-8 text-primary" />
+              <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">
+                CodePilot
+              </h1>
+            </div>
+          </SidebarHeader>
+          <SidebarContent>
+            <FileExplorer
+              files={files}
+              activeFileId={activeFileId}
+              onFileSelect={setActiveFileId}
+              onFileCreate={() => setIsCreateFileDialogOpen(true)}
             />
-            <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
-          </div>
-        </main>
-      </div>
+          </SidebarContent>
+        </div>
+      </Sidebar>
+
+      <SidebarInset>
+        <AppHeader 
+          onSave={handleSave}
+          onBuild={handleBuild}
+          onRun={handleRun}
+          onTest={handleTest}
+          onSettingsClick={() => setIsSettingsDialogOpen(true)}
+        />
+        <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden">
+          <EditorPanel
+            file={activeFile}
+            code={activeFileId ? fileContents[activeFileId] : ''}
+            onCodeChange={handleCodeChange}
+            onGenerateCode={handleNlToCode}
+            onCompleteCode={handleCodeCompletion}
+            isAiLoading={isAiLoading}
+          />
+          <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+        </div>
+      </SidebarInset>
+      
       <CreateFileDialog
         open={isCreateFileDialogOpen}
         onOpenChange={setIsCreateFileDialogOpen}
