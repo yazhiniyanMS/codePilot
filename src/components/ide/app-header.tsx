@@ -1,6 +1,6 @@
 'use client';
 
-import { Save, Terminal, Play, User } from 'lucide-react';
+import { Save, Terminal, Play, User, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -16,9 +16,10 @@ interface AppHeaderProps {
   onSave: () => void;
   onBuild: () => void;
   onRun: () => void;
+  onSettingsClick: () => void;
 }
 
-export function AppHeader({ onSave, onBuild, onRun }: AppHeaderProps) {
+export function AppHeader({ onSave, onBuild, onRun, onSettingsClick }: AppHeaderProps) {
   return (
     <header className="flex h-16 items-center justify-between border-b bg-background px-4">
       <div className="flex items-center gap-2">
@@ -58,7 +59,10 @@ export function AppHeader({ onSave, onBuild, onRun }: AppHeaderProps) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Profile</DropdownMenuItem>
-            <DropdownMenuItem>Settings</DropdownMenuItem>
+            <DropdownMenuItem onClick={onSettingsClick}>
+              <Settings className="mr-2 h-4 w-4" />
+              <span>Settings</span>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Log out</DropdownMenuItem>
           </DropdownMenuContent>

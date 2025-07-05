@@ -18,6 +18,7 @@ import { nlToCode } from '@/ai/flows/nl-to-code';
 import { codeCompletion } from '@/ai/flows/code-completion';
 import { useToast } from '@/hooks/use-toast';
 import { CreateFileDialog } from '@/components/ide/create-file-dialog';
+import { SettingsDialog } from '@/components/ide/settings-dialog';
 
 const initialFiles: FileSystemNode[] = [
   {
@@ -72,6 +73,7 @@ export default function Home() {
   ]);
   const [isAiLoading, setIsAiLoading] = React.useState(false);
   const [isCreateFileDialogOpen, setIsCreateFileDialogOpen] = React.useState(false);
+  const [isSettingsDialogOpen, setIsSettingsDialogOpen] = React.useState(false);
 
   const activeFile = React.useMemo(() => {
     const findFile = (nodes: FileSystemNode[], id: string | null): FileSystemNode | null => {
@@ -268,6 +270,7 @@ export default function Home() {
             onSave={handleSave}
             onBuild={handleBuild}
             onRun={handleRun}
+            onSettingsClick={() => setIsSettingsDialogOpen(true)}
           />
           <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden gap-2 p-2">
             <EditorPanel
@@ -286,6 +289,10 @@ export default function Home() {
         open={isCreateFileDialogOpen}
         onOpenChange={setIsCreateFileDialogOpen}
         onCreate={handleCreateFile}
+      />
+      <SettingsDialog
+        open={isSettingsDialogOpen}
+        onOpenChange={setIsSettingsDialogOpen}
       />
     </SidebarProvider>
   );

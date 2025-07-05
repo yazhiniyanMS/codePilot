@@ -33,7 +33,7 @@ export function ConsoleView({ logs, onClear }: ConsoleViewProps) {
               <p
                 key={index}
                 className={cn('whitespace-pre-wrap', {
-                  'text-accent': log.type === 'error',
+                  'text-destructive': log.type === 'error',
                   'text-yellow-500': log.type === 'warn',
                   'text-muted-foreground': log.type === 'log',
                 })}
