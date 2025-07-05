@@ -1,21 +1,39 @@
 'use client';
 
 import * as React from 'react';
-import { Folder, FolderOpen, FileCode2 } from 'lucide-react';
+import { Folder, FolderOpen, FileCode2, FilePlus } from 'lucide-react';
 import { FileSystemNode } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface FileExplorerProps {
   files: FileSystemNode[];
   activeFileId: string | null;
   onFileSelect: (id: string) => void;
+  onFileCreate: () => void;
 }
 
-export function FileExplorer({ files, activeFileId, onFileSelect }: FileExplorerProps) {
+export function FileExplorer({ files, activeFileId, onFileSelect, onFileCreate }: FileExplorerProps) {
   return (
-    <div className="w-full">
-      <ul>
+    <div className="w-full h-full flex flex-col p-2">
+      <div className="flex items-center justify-between pb-2">
+        <h3 className="text-sm font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">Files</h3>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onFileCreate}>
+                <FilePlus className="h-4 w-4" />
+                <span className="sr-only">Create File</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              <p>Create File</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+      <ul className="flex-1 overflow-y-auto">
         {files.map((node) => (
           <FileTreeNode
             key={node.id}

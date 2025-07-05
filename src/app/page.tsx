@@ -17,6 +17,7 @@ import { CodePilotIcon } from '@/components/ide/codepilot-icon';
 import { nlToCode } from '@/ai/flows/nl-to-code';
 import { codeCompletion } from '@/ai/flows/code-completion';
 import { useToast } from '@/hooks/use-toast';
+import { CreateFileDialog } from '@/components/ide/create-file-dialog';
 
 const initialFiles: FileSystemNode[] = [
   {
@@ -63,13 +64,14 @@ Happy coding!`,
 
 export default function Home() {
   const { toast } = useToast();
-  const [files] = React.useState<FileSystemNode[]>(initialFiles);
+  const [files, setFiles] = React.useState<FileSystemNode[]>(initialFiles);
   const [fileContents, setFileContents] = React.useState<Record<string, string>>(initialFileContents);
   const [activeFileId, setActiveFileId] = React.useState<string | null>('2');
   const [consoleLogs, setConsoleLogs] = React.useState<ConsoleLog[]>([
     { type: 'log', message: 'Welcome to CodePilot! Select a file to start editing.' },
   ]);
   const [isAiLoading, setIsAiLoading] = React.useState(false);
+  const [isCreateFileDialogOpen, setIsCreateFileDialogOpen] = React.useState(false);
 
   const activeFile = React.useMemo(() => {
     const findFile = (nodes: FileSystemNode[], id: string | null): FileSystemNode | null => {
@@ -109,6 +111,54 @@ export default function Home() {
         setConsoleLogs(prev => [...prev, { type: 'log', message: `Running ${activeFile.name}...` }]);
         setTimeout(() => setConsoleLogs(prev => [...prev, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]), 1500);
     }
+  };
+
+  const handleCreateFile = (fileName: string, language: string) => {
+    const fileExtensionMap: Record<string, string> = {
+      javascript: '.js',
+      python: '.py',
+      html: '.html',
+      css: '.css',
+      typescript: '.ts',
+      markdown: '.md',
+    };
+    const extension = fileExtensionMap[language] || '';
+  
+    let finalFileName = fileName;
+    if (extension && !fileName.endsWith(extension)) {
+      finalFileName += extension;
+    }
+  
+    const newFileId = String(Date.now());
+    const newFile: FileSystemNode = {
+      id: newFileId,
+      name: finalFileName,
+      type: 'file',
+    };
+  
+    setFiles(prevFiles => [...prevFiles, newFile]);
+  
+    const initialContentMap: Record<string, string> = {
+      javascript: `console.log("Hello from ${finalFileName}!");`,
+      python: `print("Hello from ${finalFileName}!")`,
+      html: `<!DOCTYPE html>
+<html>
+<head>
+  <title>${fileName}</title>
+</head>
+<body>
+  <h1>Hello, HTML!</h1>
+</body>
+</html>`,
+      css: `body {\n  margin: 0;\n  padding: 0;\n}`,
+      typescript: `console.log("Hello from ${finalFileName}!");`,
+      markdown: `# ${fileName}\n\nStart writing markdown...`,
+    };
+  
+    setFileContents(prev => ({...prev, [newFileId]: initialContentMap[language] || ''}));
+    setActiveFileId(newFileId);
+    setConsoleLogs(prev => [...prev, { type: 'log', message: `File created: ${finalFileName}` }]);
+    toast({ title: 'File Created', description: `${finalFileName} has been created.` });
   };
   
   const handleNlToCode = async (prompt: string, language: string) => {
@@ -165,11 +215,12 @@ export default function Home() {
                 </h1>
               </div>
             </SidebarHeader>
-            <SidebarContent className="p-2">
+            <SidebarContent>
               <FileExplorer
                 files={files}
                 activeFileId={activeFileId}
                 onFileSelect={setActiveFileId}
+                onFileCreate={() => setIsCreateFileDialogOpen(true)}
               />
             </SidebarContent>
           </div>
@@ -194,6 +245,11 @@ export default function Home() {
           </div>
         </main>
       </div>
+      <CreateFileDialog
+        open={isCreateFileDialogOpen}
+        onOpenChange={setIsCreateFileDialogOpen}
+        onCreate={handleCreateFile}
+      />
     </SidebarProvider>
   );
 }
