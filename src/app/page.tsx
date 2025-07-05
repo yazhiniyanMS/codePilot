@@ -295,7 +295,7 @@ export default function Home() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex h-screen w-full">
+      <div className="flex h-screen bg-background">
         <Sidebar className="p-0 border-r" collapsible="icon">
           <div className="flex flex-col h-full">
             <SidebarHeader className="border-b">
@@ -317,7 +317,7 @@ export default function Home() {
           </div>
         </Sidebar>
 
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <main className="flex flex-1 flex-col overflow-hidden">
           <AppHeader 
             onSave={handleSave}
             onBuild={handleBuild}
@@ -336,7 +336,7 @@ export default function Home() {
             />
             <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
           </div>
-        </div>
+        </main>
       </div>
       
       <CreateFileDialog

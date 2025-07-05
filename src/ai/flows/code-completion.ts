@@ -31,7 +31,11 @@ const prompt = ai.definePrompt({
   name: 'codeCompletionPrompt',
   input: {schema: CodeCompletionInputSchema},
   output: {schema: CodeCompletionOutputSchema},
-  prompt: `You are an AI code completion tool. Given the following code context, provide a code completion suggestion.
+  prompt: `You are an expert pair programmer. Your goal is to provide intelligent and context-aware code completions.
+Analyze the provided code snippet, including the language and existing logic.
+Based on the current context, provide the most logical and useful code completion.
+The completion can be a single line, a block of code, or an entire function body.
+Only return the code to be added. Do not add any explanation or markdown formatting.
 
 Code Context:
 {{{codeContext}}}
