@@ -19,6 +19,9 @@ import { codeCompletion } from '@/ai/flows/code-completion';
 import { useToast } from '@/hooks/use-toast';
 import { CreateFileDialog } from '@/components/ide/create-file-dialog';
 import { SettingsDialog } from '@/components/ide/settings-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PreviewView } from '@/components/ide/preview-view';
+import { marked } from 'marked';
 
 const initialFiles: FileSystemNode[] = [
   {
@@ -44,6 +47,7 @@ const initialFileContents: Record<string, string> = {
 </head>
 <body>
   <h1>Welcome to CodePilot</h1>
+  <p>You can edit this HTML and click "Run" to see the preview.</p>
   <script src="script.js"></script>
 </body>
 </html>`,
@@ -60,7 +64,11 @@ const initialFileContents: Record<string, string> = {
   '6': `# Project Readme
   
 Welcome to your project within CodePilot.
-Happy coding!`,
+
+This is a Markdown file. Click the **Run** button to see it rendered in the preview pane.
+
+- You can write lists.
+- And other markdown features.`,
 };
 
 export default function Home() {
@@ -74,6 +82,8 @@ export default function Home() {
   const [isAiLoading, setIsAiLoading] = React.useState(false);
   const [isCreateFileDialogOpen, setIsCreateFileDialogOpen] = React.useState(false);
   const [isSettingsDialogOpen, setIsSettingsDialogOpen] = React.useState(false);
+  const [previewContent, setPreviewContent] = React.useState<string | null>(null);
+  const [activeBottomTab, setActiveBottomTab] = React.useState('console');
 
   const activeFile = React.useMemo(() => {
     const findFile = (nodes: FileSystemNode[], id: string | null): FileSystemNode | null => {
@@ -150,13 +160,31 @@ export default function Home() {
     }, 1800);
   };
   
-  const handleRun = () => {
+  const handleRun = async () => {
     if (!activeFile || !activeFileId) return;
 
     const code = fileContents[activeFileId];
     setConsoleLogs(prev => [...prev, { type: 'log', message: `Running ${activeFile.name}...` }]);
 
-    if (activeFile.name.endsWith('.js') || activeFile.name.endsWith('.ts')) {
+    if (activeFile.name.endsWith('.html')) {
+        setPreviewContent(code);
+        setActiveBottomTab('preview');
+        toast({ title: 'Preview Ready', description: `Live preview is showing for ${activeFile.name}` });
+        setConsoleLogs(prev => [...prev, { type: 'log', message: `Preview updated for ${activeFile.name}.` }]);
+    } else if (activeFile.name.endsWith('.md') || activeFile.name.endsWith('.markdown')) {
+        try {
+            const html = await marked.parse(code);
+            setPreviewContent(html);
+            setActiveBottomTab('preview');
+            toast({ title: 'Preview Ready', description: `Markdown has been rendered for ${activeFile.name}` });
+            setConsoleLogs(prev => [...prev, { type: 'log', message: `Markdown preview updated for ${activeFile.name}.` }]);
+        } catch (e) {
+            const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during parsing.';
+            setConsoleLogs(prev => [...prev, { type: 'error', message: `Markdown parsing failed: ${errorMessage}` }]);
+            toast({ variant: "destructive", title: "Markdown Error", description: errorMessage });
+        }
+    } else if (activeFile.name.endsWith('.js') || activeFile.name.endsWith('.ts')) {
+      setActiveBottomTab('console');
       const newLogs: ConsoleLog[] = [];
       const tempConsole = {
         log: (...args: any[]) => {
@@ -190,9 +218,8 @@ export default function Home() {
         setConsoleLogs(prev => [...prev, ...newLogs, ...errorLogs]);
       }
     } else if (activeFile.name.endsWith('.py')) {
+      setActiveBottomTab('console');
       const newLogs: ConsoleLog[] = [];
-      // This is a simple simulation and won't execute real Python code.
-      // It just finds print() statements and outputs their string content.
       const printRegex = /print\((['"])(.*?)\1\)/g;
       let match;
       while ((match = printRegex.exec(code)) !== null) {
@@ -201,6 +228,7 @@ export default function Home() {
       setConsoleLogs(prev => [...prev, ...newLogs, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]);
     }
     else {
+       setActiveBottomTab('console');
        setTimeout(() => setConsoleLogs(prev => [...prev, { type: 'log', message: `Execution of ${activeFile.name} is for display only.` }]), 500);
     }
   };
@@ -333,7 +361,18 @@ export default function Home() {
             onCompleteCode={handleCodeCompletion}
             isAiLoading={isAiLoading}
           />
-          <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+          <Tabs value={activeBottomTab} onValueChange={setActiveBottomTab} className="h-full flex flex-col min-h-0">
+            <TabsList className="mx-4 mt-2 self-start">
+              <TabsTrigger value="console">Console</TabsTrigger>
+              <TabsTrigger value="preview">Preview</TabsTrigger>
+            </TabsList>
+            <TabsContent value="console" className="flex-1 mt-0">
+              <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+            </TabsContent>
+            <TabsContent value="preview" className="flex-1 mt-0">
+              <PreviewView htmlContent={previewContent} />
+            </TabsContent>
+          </Tabs>
         </div>
       </main>
       <CreateFileDialog
