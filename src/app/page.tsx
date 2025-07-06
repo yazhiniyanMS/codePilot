@@ -229,6 +229,33 @@ export default function Home() {
         newLogs.push({ type: 'log', message: match[2] });
       }
       setConsoleLogs(prev => [...prev, ...newLogs, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]);
+    } else if (activeFile.name.endsWith('.cpp')) {
+        setActiveBottomTab('console');
+        const newLogs: ConsoleLog[] = [];
+        const coutRegex = /std::cout\s*<<\s*"(.*?)"/g;
+        let match;
+        while ((match = coutRegex.exec(code)) !== null) {
+            newLogs.push({ type: 'log', message: match[1] });
+        }
+        setConsoleLogs(prev => [...prev, ...newLogs, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]);
+    } else if (activeFile.name.endsWith('.cs')) {
+        setActiveBottomTab('console');
+        const newLogs: ConsoleLog[] = [];
+        const writeLineRegex = /Console\.WriteLine\s*\(\s*"(.*?)"\s*\)/g;
+        let match;
+        while ((match = writeLineRegex.exec(code)) !== null) {
+            newLogs.push({ type: 'log', message: match[1] });
+        }
+        setConsoleLogs(prev => [...prev, ...newLogs, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]);
+    } else if (activeFile.name.endsWith('.kt')) {
+        setActiveBottomTab('console');
+        const newLogs: ConsoleLog[] = [];
+        const printlnRegex = /println\s*\(\s*"(.*?)"\s*\)/g;
+        let match;
+        while ((match = printlnRegex.exec(code)) !== null) {
+            newLogs.push({ type: 'log', message: match[1] });
+        }
+        setConsoleLogs(prev => [...prev, ...newLogs, { type: 'log', message: `Execution finished for ${activeFile.name}.` }]);
     }
     else {
        setActiveBottomTab('console');
