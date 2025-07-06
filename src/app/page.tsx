@@ -22,6 +22,7 @@ import { SettingsDialog } from '@/components/ide/settings-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PreviewView } from '@/components/ide/preview-view';
 import { marked } from 'marked';
+import { DeleteFileDialog } from '@/components/ide/delete-file-dialog';
 
 const initialFiles: FileSystemNode[] = [
   {
@@ -84,6 +85,8 @@ export default function Home() {
   const [isSettingsDialogOpen, setIsSettingsDialogOpen] = React.useState(false);
   const [previewContent, setPreviewContent] = React.useState<string | null>(null);
   const [activeBottomTab, setActiveBottomTab] = React.useState('console');
+  const [fileToDelete, setFileToDelete] = React.useState<string | null>(null);
+
 
   const activeFile = React.useMemo(() => {
     const findFile = (nodes: FileSystemNode[], id: string | null): FileSystemNode | null => {
@@ -321,6 +324,67 @@ export default function Home() {
       setIsAiLoading(false);
     }
   };
+  
+  const handleConfirmDelete = () => {
+    if (!fileToDelete) return;
+
+    const findFile = (nodes: FileSystemNode[], id: string): FileSystemNode | null => {
+        for (const node of nodes) {
+            if (node.id === id) return node;
+            if (node.children) {
+                const found = findFile(node.children, id);
+                if (found) return found;
+            }
+        }
+        return null;
+    };
+    const file = findFile(files, fileToDelete);
+
+    const removeFile = (nodes: FileSystemNode[], id: string): FileSystemNode[] => {
+      return nodes.filter(node => {
+        if (node.id === id) {
+          return false;
+        }
+        if (node.children) {
+          node.children = removeFile(node.children, id);
+        }
+        return true;
+      });
+    };
+
+    setFiles(prevFiles => removeFile(prevFiles, fileToDelete));
+    setFileContents(prevContents => {
+      const newContents = { ...prevContents };
+      delete newContents[fileToDelete];
+      return newContents;
+    });
+
+    if (activeFileId === fileToDelete) {
+      setActiveFileId(null);
+    }
+    
+    if (file) {
+        toast({ title: 'File Deleted', description: `${file.name} has been deleted.` });
+    }
+
+    setFileToDelete(null);
+  };
+  
+  const fileToDeleteDetails = React.useMemo(() => {
+    if (!fileToDelete) return null;
+    const findFile = (nodes: FileSystemNode[], id: string): FileSystemNode | null => {
+      for (const node of nodes) {
+        if (node.id === id) return node;
+        if (node.children) {
+          const found = findFile(node.children, id);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    return findFile(files, fileToDelete);
+  }, [files, fileToDelete]);
+
 
   return (
     <SidebarProvider defaultOpen={true}>
@@ -340,11 +404,12 @@ export default function Home() {
               activeFileId={activeFileId}
               onFileSelect={setActiveFileId}
               onFileCreate={() => setIsCreateFileDialogOpen(true)}
+              onFileDelete={setFileToDelete}
             />
           </SidebarContent>
         </div>
       </Sidebar>
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col overflow-hidden">
         <AppHeader 
           onSave={handleSave}
           onBuild={handleBuild}
@@ -383,6 +448,12 @@ export default function Home() {
       <SettingsDialog
         open={isSettingsDialogOpen}
         onOpenChange={setIsSettingsDialogOpen}
+      />
+      <DeleteFileDialog
+        open={!!fileToDelete}
+        onOpenChange={(open) => !open && setFileToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        fileName={fileToDeleteDetails?.name ?? null}
       />
     </SidebarProvider>
   );
