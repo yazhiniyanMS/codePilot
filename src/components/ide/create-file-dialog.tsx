@@ -71,11 +71,15 @@ export function CreateFileDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="javascript">JavaScript</SelectItem>
+                <SelectItem value="typescript">TypeScript</SelectItem>
                 <SelectItem value="python">Python</SelectItem>
                 <SelectItem value="html">HTML</SelectItem>
                 <SelectItem value="css">CSS</SelectItem>
-                <SelectItem value="typescript">TypeScript</SelectItem>
                 <SelectItem value="markdown">Markdown</SelectItem>
+                <SelectItem value="cplusplus">C++</SelectItem>
+                <SelectItem value="csharp">C#</SelectItem>
+                <SelectItem value="kotlin">Kotlin</SelectItem>
+                <SelectItem value="assembly">Assembly</SelectItem>
               </SelectContent>
             </Select>
           </div>

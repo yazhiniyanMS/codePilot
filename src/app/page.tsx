@@ -244,6 +244,10 @@ export default function Home() {
       css: '.css',
       typescript: '.ts',
       markdown: '.md',
+      cplusplus: '.cpp',
+      csharp: '.cs',
+      kotlin: '.kt',
+      assembly: '.asm',
     };
     const extension = fileExtensionMap[language] || '';
   
@@ -276,6 +280,10 @@ export default function Home() {
       css: `body {\n  margin: 0;\n  padding: 0;\n}`,
       typescript: `console.log("Hello from ${finalFileName}!");`,
       markdown: `# ${fileName}\n\nStart writing markdown...`,
+      cplusplus: `#include <iostream>\n\nint main() {\n    std::cout << "Hello, C++!" << std::endl;\n    return 0;\n}`,
+      csharp: `using System;\n\nclass Program {\n    static void Main(string[] args) {\n        Console.WriteLine("Hello, C#!");\n    }\n}`,
+      kotlin: `fun main() {\n    println("Hello, Kotlin!")\n}`,
+      assembly: `; Hello World in NASM\n\nsection .data\n    msg db 'Hello, Assembly!', 0ah\n\nsection .text\n    global _start\n\n_start:\n    mov rax, 1\n    mov rdi, 1\n    mov rsi, msg\n    mov rdx, 17\n    syscall\n\n    mov rax, 60\n    xor rdi, rdi\n    syscall`,
     };
   
     setFileContents(prev => ({...prev, [newFileId]: initialContentMap[language] || ''}));
