@@ -14,8 +14,6 @@ import { FileExplorer } from '@/components/ide/file-explorer';
 import { EditorPanel } from '@/components/ide/editor-panel';
 import { ConsoleView, ConsoleLog } from '@/components/ide/console-view';
 import { CodePilotIcon } from '@/components/ide/codepilot-icon';
-import { nlToCode } from '@/ai/flows/nl-to-code';
-import { codeCompletion } from '@/ai/flows/code-completion';
 import { useToast } from '@/hooks/use-toast';
 import { CreateFileDialog } from '@/components/ide/create-file-dialog';
 import { SettingsDialog } from '@/components/ide/settings-dialog';
@@ -80,7 +78,6 @@ export default function Home() {
   const [consoleLogs, setConsoleLogs] = React.useState<ConsoleLog[]>([
     { type: 'log', message: 'Welcome to CodePilot! Select a file to start editing.' },
   ]);
-  const [isAiLoading, setIsAiLoading] = React.useState(false);
   const [isCreateFileDialogOpen, setIsCreateFileDialogOpen] = React.useState(false);
   const [isSettingsDialogOpen, setIsSettingsDialogOpen] = React.useState(false);
   const [previewContent, setPreviewContent] = React.useState<string | null>(null);
@@ -319,47 +316,6 @@ export default function Home() {
     toast({ title: 'File Created', description: `${finalFileName} has been created.` });
   };
   
-  const handleNlToCode = async (prompt: string, language: string) => {
-    if (!activeFileId) {
-        toast({ variant: "destructive", title: "Error", description: "No active file selected." });
-        return;
-    }
-    setIsAiLoading(true);
-    setConsoleLogs(prev => [...prev, { type: 'log', message: 'Generating code from prompt...' }]);
-    try {
-      const result = await nlToCode({ prompt, language });
-      handleCodeChange(result.code);
-      toast({ title: "Code Generated", description: "The AI has generated the code in the editor." });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-      setConsoleLogs(prev => [...prev, { type: 'error', message: `NL-to-Code failed: ${errorMessage}` }]);
-      toast({ variant: "destructive", title: "AI Error", description: `Failed to generate code. ${errorMessage}` });
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
-
-  const handleCodeCompletion = async () => {
-    if (!activeFileId) {
-        toast({ variant: "destructive", title: "Error", description: "No active file selected." });
-        return;
-    }
-    setIsAiLoading(true);
-    setConsoleLogs(prev => [...prev, { type: 'log', message: 'Generating code completion...' }]);
-    const codeContext = fileContents[activeFileId] || '';
-    try {
-      const result = await codeCompletion({ codeContext });
-      handleCodeChange(codeContext + result.completion);
-      toast({ title: "Completion Appended", description: "AI code completion has been added to the editor." });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-      setConsoleLogs(prev => [...prev, { type: 'error', message: `Code completion failed: ${errorMessage}` }]);
-      toast({ variant: "destructive", title: "AI Error", description: `Failed to get completion. ${errorMessage}` });
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
-  
   const handleConfirmDelete = () => {
     if (!fileToDelete) return;
 
@@ -423,58 +379,57 @@ export default function Home() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <Sidebar className="p-0 border-r" collapsible="icon" variant="sidebar">
-        <div className="flex flex-col h-full">
-          <SidebarHeader className="border-b">
-            <div className="flex items-center gap-2 p-2">
-              <CodePilotIcon className="w-8 h-8 text-primary" />
-              <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">
-                CodePilot
-              </h1>
-            </div>
-          </SidebarHeader>
-          <SidebarContent>
-            <FileExplorer
-              files={files}
-              activeFileId={activeFileId}
-              onFileSelect={setActiveFileId}
-              onFileCreate={() => setIsCreateFileDialogOpen(true)}
-              onFileDelete={setFileToDelete}
-            />
-          </SidebarContent>
-        </div>
-      </Sidebar>
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <AppHeader 
-          onSave={handleSave}
-          onBuild={handleBuild}
-          onRun={handleRun}
-          onTest={handleTest}
-          onSettingsClick={() => setIsSettingsDialogOpen(true)}
-        />
-        <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden">
-          <EditorPanel
-            file={activeFile}
-            code={activeFileId ? fileContents[activeFileId] : ''}
-            onCodeChange={handleCodeChange}
-            onGenerateCode={handleNlToCode}
-            onCompleteCode={handleCodeCompletion}
-            isAiLoading={isAiLoading}
+      <div className="flex h-screen bg-background">
+        <Sidebar className="p-0 border-r" collapsible="icon" variant="sidebar">
+          <div className="flex flex-col h-full">
+            <SidebarHeader className="border-b">
+              <div className="flex items-center gap-2 p-2">
+                <CodePilotIcon className="w-8 h-8 text-primary" />
+                <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">
+                  CodePilot
+                </h1>
+              </div>
+            </SidebarHeader>
+            <SidebarContent>
+              <FileExplorer
+                files={files}
+                activeFileId={activeFileId}
+                onFileSelect={setActiveFileId}
+                onFileCreate={() => setIsCreateFileDialogOpen(true)}
+                onFileDelete={setFileToDelete}
+              />
+            </SidebarContent>
+          </div>
+        </Sidebar>
+        <main className="flex-1 flex flex-col overflow-hidden">
+          <AppHeader 
+            onSave={handleSave}
+            onBuild={handleBuild}
+            onRun={handleRun}
+            onTest={handleTest}
+            onSettingsClick={() => setIsSettingsDialogOpen(true)}
           />
-          <Tabs value={activeBottomTab} onValueChange={setActiveBottomTab} className="h-full flex flex-col min-h-0">
-            <TabsList className="mx-4 mt-2 self-start">
-              <TabsTrigger value="console">Console</TabsTrigger>
-              <TabsTrigger value="preview">Preview</TabsTrigger>
-            </TabsList>
-            <TabsContent value="console" className="flex-1 mt-0">
-              <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
-            </TabsContent>
-            <TabsContent value="preview" className="flex-1 mt-0">
-              <PreviewView htmlContent={previewContent} />
-            </TabsContent>
-          </Tabs>
-        </div>
-      </main>
+          <div className="flex-1 grid grid-rows-[minmax(0,3fr)_minmax(0,1fr)] overflow-hidden">
+            <EditorPanel
+              file={activeFile}
+              code={activeFileId ? fileContents[activeFileId] : ''}
+              onCodeChange={handleCodeChange}
+            />
+            <Tabs value={activeBottomTab} onValueChange={setActiveBottomTab} className="h-full flex flex-col min-h-0">
+              <TabsList className="mx-4 mt-2 self-start">
+                <TabsTrigger value="console">Console</TabsTrigger>
+                <TabsTrigger value="preview">Preview</TabsTrigger>
+              </TabsList>
+              <TabsContent value="console" className="flex-1 mt-0">
+                <ConsoleView logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+              </TabsContent>
+              <TabsContent value="preview" className="flex-1 mt-0">
+                <PreviewView htmlContent={previewContent} />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </main>
+      </div>
       <CreateFileDialog
         open={isCreateFileDialogOpen}
         onOpenChange={setIsCreateFileDialogOpen}
